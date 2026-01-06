@@ -312,3 +312,168 @@ export async function getMonthlyReservationsByPropertyType(propertyType: string)
 
   return monthlyTotals
 }
+
+
+
+/**
+ * 1. Calcular Centro da Cidade (Média das coordenadas)
+ */
+export async function getCityCenterCoordinates(city: string): Promise<[number, number]> {
+  try {
+    const listings = await list_ListingsByCity(city)
+    if (!listings || listings.length === 0) return [38.7223, -9.1393] // Default Lisboa
+
+    let latSum = 0, lonSum = 0, count = 0
+    listings.forEach((l: any) => {
+      if (l.latitude && l.longitude) {
+        latSum += Number(l.latitude)
+        lonSum += Number(l.longitude)
+        count++
+      }
+    })
+
+    if (count === 0) return [38.7223, -9.1393]
+    return [latSum / count, lonSum / count]
+  } catch (e) {
+    console.error("Erro ao calcular centro:", e)
+    return [38.7223, -9.1393]
+  }
+}
+
+/**
+ * 2. Dados para pintar o Mapa (Agregação por Zona)
+ */
+export async function getIrregularitiesByNeighbourhood() {
+  const session = useSessionStorage()
+  const city = session.selected_city
+  const listings = city ? await list_ListingsByCity(city) : await list_AllListings()
+  const filtered = applyFilters(listings)
+
+  const counts: Record<string, number> = {}
+
+  filtered.forEach((l: any) => {
+    const zone = l.neighbourhood || l.neighbourhood_cleansed || l.neighbourhood_group
+    if (zone) {
+      counts[zone] = (counts[zone] || 0) + 1
+    }
+  })
+  return counts
+}
+
+/**
+ * 3. Estatísticas de Anomalias (Cards Cinzentos)
+ */
+export async function getIrregularityStats() {
+  const session = useSessionStorage()
+  const city = session.selected_city
+  const listings = city ? await list_ListingsByCity(city) : await list_AllListings()
+  const filtered = applyFilters(listings)
+
+  // Lógica de exemplo para anomalias
+  const noLicenseCount = filtered.filter((l: any) => !l.license || l.license === "").length
+  const multiHostCount = filtered.filter((l: any) => l.calculated_host_listings_count > 1).length
+  const priceAnomaliesCount = filtered.filter((l: any) => (l.price || 0) > 500).length
+  const excessiveOccupancyCount = filtered.filter((l: any) => 
+    (l.availability_365 || 0) < 60 && (l.number_of_reviews || 0) > 20
+  ).length
+
+  return {
+    excessiveOccupancy: excessiveOccupancyCount,
+    priceAnomalies: priceAnomaliesCount,
+    noLicense: noLicenseCount,
+    multipleListings: multiHostCount,
+    total: filtered.length
+  }
+}
+
+/**
+ * 4. Estatísticas de Licenças
+ */
+export async function getLicenseStats() {
+  const session = useSessionStorage()
+  const city = session.selected_city
+  const listings = city ? await list_ListingsByCity(city) : await list_AllListings()
+  const filtered = applyFilters(listings)
+
+  const noLicense = filtered.filter((l: any) => !l.license || l.license === "").length
+  const exempt = filtered.filter((l: any) => l.license && l.license.toLowerCase().includes('exempt')).length
+  const withLicense = filtered.length - noLicense - exempt
+
+  return { withLicense, withoutLicense: noLicense, exempt, total: filtered.length }
+}
+
+/**
+ * 5. Top Listings (Tabela AL)
+ */
+export async function getTopListingsData() {
+  const session = useSessionStorage()
+  const city = session.selected_city
+  const listings = city ? await list_ListingsByCity(city) : await list_AllListings()
+  const filtered = applyFilters(listings)
+
+  return filtered
+    .sort((a: any, b: any) => (b.price || 0) - (a.price || 0))
+    .slice(0, 50)
+    .map((l: any) => ({
+      id: l.id,
+      name: l.name,
+      price: l.price,
+      occupancy: l.availability_365 ? Math.round(((365 - l.availability_365) / 365) * 100) : 0
+    }))
+}
+
+
+export async function getCityComparisonStats(cityName: string, yearFilter: string, propertyFilter: string) {
+  const listings = await list_ListingsByCity(cityName)
+
+  // Mapa para converter os nomes da sidebar para os tipos da BD
+  const typeMap: Record<string, string> = {
+      'Alojamento Local': 'Entire home/apt',
+      'Hotel': 'Hotel room',
+      'Quarto Privado': 'Private room',
+      'Quarto Partilhado': 'Shared room'
+  }
+  const dbPropertyType = typeMap[propertyFilter]
+
+  // 2. Filtrar por ANO e PROPRIEDADE
+  const filtered = listings.filter((l: any) => {
+    // Filtro de Ano
+    if (yearFilter && yearFilter !== 'Todas' && l.last_review) {
+       if (!l.last_review.startsWith(yearFilter)) return false
+    }
+    
+    // Filtro de Propriedade (Novo)
+    if (propertyFilter && propertyFilter !== 'Todas' && dbPropertyType) {
+        if (l.room_type !== dbPropertyType) return false
+    }
+
+    return true
+  })
+
+  if (filtered.length === 0) {
+    return { totalListings: 0, averagePrice: 0, quarterlyReservations: [0, 0, 0, 0], quarterlyPrices: [0, 0, 0, 0] }
+  }
+
+  // 3. Totais Simples
+  const totalPrice = filtered.reduce((sum: number, l: any) => sum + (l.price || 0), 0)
+  const averagePrice = Math.round(totalPrice / filtered.length)
+
+  // 4. Calcular Trimestres
+  const qReservations = [0, 0, 0, 0]
+  const qPricesSum = [0, 0, 0, 0]
+  const qPricesCount = [0, 0, 0, 0]
+
+  filtered.forEach((l: any) => {
+    if (!l.last_review) return
+    const month = new Date(l.last_review).getMonth()
+    const quarter = Math.floor(month / 3)
+    
+    qReservations[quarter]++
+    qPricesSum[quarter] += (l.price || 0)
+    qPricesCount[quarter]++
+  })
+
+  const qPricesAvg = qPricesSum.map((sum, i) => qPricesCount[i] > 0 ? Math.round(sum / qPricesCount[i]) : 0)
+
+  return { totalListings: filtered.length, averagePrice, quarterlyReservations: qReservations, quarterlyPrices: qPricesAvg }
+}
