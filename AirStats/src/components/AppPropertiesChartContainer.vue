@@ -7,7 +7,7 @@
       </button>
     </div>
 
-    <div v-if="loading" class="text-center text-light-gray py-10">Carregando...</div>
+    <div v-if="loading" class="text-center text-light-gray py-10">A carregar...</div>
 
     <div v-else class="flex flex-col md:flex-row items-center gap-10">
       <div class="w-64 h-64">
@@ -34,7 +34,7 @@
     >
       <div class="relative w-full h-full flex flex-col items-center gap-10">
         <div class="flex items-center w-full justify-between">
-          <h2 class="text-xl font-semibold text-light-gray">Preços</h2>
+          <h2 class="text-xl font-semibold text-light-gray">Estabelecimentos</h2>
           <button
             class="text-xl text-light-gray absolute top-2 right-2 cursor-pointer"
             @click="show = false"

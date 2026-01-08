@@ -114,15 +114,12 @@ const properties = ref<{ propertyType: string; reservations: number }[]>([])
 const loading = ref(false)
 const error = ref<string | null>(null)
 
-// Step and max
 const priceStep = 100
 const maxPrice = 1000
-const selectedPriceRange = ref(0) // index of current range
+const selectedPriceRange = ref(0)
 
-// Number of ranges
 const maxRangeIndex = computed(() => Math.floor(maxPrice / priceStep) - 1)
 
-// Compute min and max for the currently selected range
 const priceRangeMin = computed(() => selectedPriceRange.value * priceStep)
 const priceRangeMax = computed(() => priceRangeMin.value + priceStep - 1)
 
@@ -130,7 +127,6 @@ const totalReservations = computed(() =>
   properties.value.reduce((sum, prop) => sum + prop.reservations, 0),
 )
 
-// Fetch data for selected price range
 async function fetchData() {
   loading.value = true
   error.value = null
@@ -149,12 +145,10 @@ async function fetchData() {
   }
 }
 
-// Watch for changes in price range
 watch(selectedPriceRange, () => {
   fetchData()
 })
 
-// Watch for changes in session filters
 watch(
   () => [session.selected_city, session.selected_neighbourhood, session.selected_year],
   () => {
@@ -163,14 +157,12 @@ watch(
   { deep: true },
 )
 
-// Initial load
 onMounted(() => {
   fetchData()
 })
 </script>
 
 <style scoped>
-/* Vertical slider styling */
 .vertical-slider {
   writing-mode: bt-lr;
   -webkit-appearance: slider-vertical;
