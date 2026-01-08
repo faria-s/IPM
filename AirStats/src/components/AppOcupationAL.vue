@@ -6,7 +6,7 @@
       </h3>
 
       <button @click="show = true">
-        <img src="@/assets/infoIcon.svg" class="h-5" />
+        <img src="@/assets/infoIcon.svg" class="h-5 cursor-pointer" />
       </button>
     </div>
 
@@ -45,8 +45,21 @@
     </div>
 
     <div v-if="show" class="absolute inset-0 bg-white rounded-2xl z-20 p-8">
-      <button class="absolute top-4 right-4" @click="show = false">✕</button>
-
+      <div class="flex justify-between">
+        <h3 class="text-xl font-semibold text-light-gray">
+          {{ title ?? 'Estabelecimentos' }}
+        </h3>
+        <button class="text-xl text-light-gray cursor-pointer" @click="show = false">
+          <svg class="w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M6 18L18 6M6 6l12 12"
+            />
+          </svg>
+        </button>
+      </div>
       <p class="text-lg text-light-gray mt-10">
         {{
           description ??

@@ -1,5 +1,8 @@
 <template>
-  <div class="w-full max-w-sm bg-blue rounded-2xl shadow-2xl overflow-hidden shadow-2xl">
+  <div
+    class="w-full max-w-sm bg-blue rounded-2xl shadow-2xl overflow-hidden shadow-2xl"
+    :key="componentKey"
+  >
     <div class="h-16 border-b-1 border-white bg-pink flex items-center justify-center">
       <h2 class="text-white font-bold text-xl">Filtros</h2>
     </div>
@@ -172,7 +175,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useSessionStorage } from '@/stores/session.ts'
 import { filters as cityFilters } from '../filters'
 
@@ -197,6 +200,14 @@ const cityOptions = Object.keys(cityFilters)
 
 const searchValues = ref<Record<string, string>>({})
 const openDropdown = ref<string | null>(null)
+
+// Force reactive update key
+const componentKey = ref(0)
+
+onMounted(() => {
+  // Force component to re-render and show persisted values
+  componentKey.value++
+})
 
 const selectedValues = computed(() => ({
   cidade: session.selected_city,
@@ -287,6 +298,9 @@ const handleSelect = (filterId: string, value: string) => {
   } else if (filterId === 'propriedade') {
     session.setProperty(value)
   }
+
+  // Force re-render
+  componentKey.value++
 }
 
 // Checkbox handler

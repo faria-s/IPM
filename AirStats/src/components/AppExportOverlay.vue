@@ -3,14 +3,17 @@
     <Transition name="overlay">
       <div
         v-if="isOpen"
-        class="fixed inset-0 flex items-center justify-center"
+        class="fixed inset-0 z-[1000] flex items-center justify-center"
         @click.self="closeOverlay"
       >
         <div class="bg-blue rounded-2xl overflow-hidden flex flex-col w-sm shadow-2xl">
           <!-- Header -->
           <div class="flex bg-pink border-b-1 border-white items-cente p-4 justify-between">
             <h2 class="text-2xl font-bold text-white text-center w-full">Exportar</h2>
-            <button @click="closeOverlay" class="text-white hover:text-gray-300 transition-colors">
+            <button
+              @click="closeOverlay"
+              class="text-white hover:text-gray-300 transition-colors cursor-pointer"
+            >
               <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   stroke-linecap="round"

@@ -313,8 +313,6 @@ export async function getMonthlyReservationsByPropertyType(propertyType: string)
   return monthlyTotals
 }
 
-
-
 /**
  * 1. Calcular Centro da Cidade (Média das coordenadas)
  */
@@ -323,7 +321,9 @@ export async function getCityCenterCoordinates(city: string): Promise<[number, n
     const listings = await list_ListingsByCity(city)
     if (!listings || listings.length === 0) return [38.7223, -9.1393] // Default Lisboa
 
-    let latSum = 0, lonSum = 0, count = 0
+    let latSum = 0,
+      lonSum = 0,
+      count = 0
     listings.forEach((l: any) => {
       if (l.latitude && l.longitude) {
         latSum += Number(l.latitude)
@@ -335,7 +335,7 @@ export async function getCityCenterCoordinates(city: string): Promise<[number, n
     if (count === 0) return [38.7223, -9.1393]
     return [latSum / count, lonSum / count]
   } catch (e) {
-    console.error("Erro ao calcular centro:", e)
+    console.error('Erro ao calcular centro:', e)
     return [38.7223, -9.1393]
   }
 }
@@ -370,11 +370,11 @@ export async function getIrregularityStats() {
   const filtered = applyFilters(listings)
 
   // Lógica de exemplo para anomalias
-  const noLicenseCount = filtered.filter((l: any) => !l.license || l.license === "").length
+  const noLicenseCount = filtered.filter((l: any) => !l.license || l.license === '').length
   const multiHostCount = filtered.filter((l: any) => l.calculated_host_listings_count > 1).length
   const priceAnomaliesCount = filtered.filter((l: any) => (l.price || 0) > 500).length
-  const excessiveOccupancyCount = filtered.filter((l: any) => 
-    (l.availability_365 || 0) < 60 && (l.number_of_reviews || 0) > 20
+  const excessiveOccupancyCount = filtered.filter(
+    (l: any) => (l.availability_365 || 0) < 60 && (l.number_of_reviews || 0) > 20,
   ).length
 
   return {
@@ -382,7 +382,7 @@ export async function getIrregularityStats() {
     priceAnomalies: priceAnomaliesCount,
     noLicense: noLicenseCount,
     multipleListings: multiHostCount,
-    total: filtered.length
+    total: filtered.length,
   }
 }
 
@@ -395,8 +395,10 @@ export async function getLicenseStats() {
   const listings = city ? await list_ListingsByCity(city) : await list_AllListings()
   const filtered = applyFilters(listings)
 
-  const noLicense = filtered.filter((l: any) => !l.license || l.license === "").length
-  const exempt = filtered.filter((l: any) => l.license && l.license.toLowerCase().includes('exempt')).length
+  const noLicense = filtered.filter((l: any) => !l.license || l.license === '').length
+  const exempt = filtered.filter(
+    (l: any) => l.license && l.license.toLowerCase().includes('exempt'),
+  ).length
   const withLicense = filtered.length - noLicense - exempt
 
   return { withLicense, withoutLicense: noLicense, exempt, total: filtered.length }
@@ -418,20 +420,23 @@ export async function getTopListingsData() {
       id: l.id,
       name: l.name,
       price: l.price,
-      occupancy: l.availability_365 ? Math.round(((365 - l.availability_365) / 365) * 100) : 0
+      occupancy: l.availability_365 ? Math.round(((365 - l.availability_365) / 365) * 100) : 0,
     }))
 }
 
-
-export async function getCityComparisonStats(cityName: string, yearFilter: string, propertyFilter: string) {
+export async function getCityComparisonStats(
+  cityName: string,
+  yearFilter: string,
+  propertyFilter: string,
+) {
   const listings = await list_ListingsByCity(cityName)
 
   // Mapa para converter os nomes da sidebar para os tipos da BD
   const typeMap: Record<string, string> = {
-      'Alojamento Local': 'Entire home/apt',
-      'Hotel': 'Hotel room',
-      'Quarto Privado': 'Private room',
-      'Quarto Partilhado': 'Shared room'
+    'Alojamento Local': 'Entire home/apt',
+    Hotel: 'Hotel room',
+    'Quarto Privado': 'Private room',
+    'Quarto Partilhado': 'Shared room',
   }
   const dbPropertyType = typeMap[propertyFilter]
 
@@ -439,19 +444,24 @@ export async function getCityComparisonStats(cityName: string, yearFilter: strin
   const filtered = listings.filter((l: any) => {
     // Filtro de Ano
     if (yearFilter && yearFilter !== 'Todas' && l.last_review) {
-       if (!l.last_review.startsWith(yearFilter)) return false
+      if (!l.last_review.startsWith(yearFilter)) return false
     }
-    
+
     // Filtro de Propriedade (Novo)
     if (propertyFilter && propertyFilter !== 'Todas' && dbPropertyType) {
-        if (l.room_type !== dbPropertyType) return false
+      if (l.room_type !== dbPropertyType) return false
     }
 
     return true
   })
 
   if (filtered.length === 0) {
-    return { totalListings: 0, averagePrice: 0, quarterlyReservations: [0, 0, 0, 0], quarterlyPrices: [0, 0, 0, 0] }
+    return {
+      totalListings: 0,
+      averagePrice: 0,
+      quarterlyReservations: [0, 0, 0, 0],
+      quarterlyPrices: [0, 0, 0, 0],
+    }
   }
 
   // 3. Totais Simples
@@ -467,13 +477,66 @@ export async function getCityComparisonStats(cityName: string, yearFilter: strin
     if (!l.last_review) return
     const month = new Date(l.last_review).getMonth()
     const quarter = Math.floor(month / 3)
-    
+
     qReservations[quarter]++
-    qPricesSum[quarter] += (l.price || 0)
+    qPricesSum[quarter] += l.price || 0
     qPricesCount[quarter]++
   })
 
-  const qPricesAvg = qPricesSum.map((sum, i) => qPricesCount[i] > 0 ? Math.round(sum / qPricesCount[i]) : 0)
+  const qPricesAvg = qPricesSum.map((sum, i) =>
+    qPricesCount[i] > 0 ? Math.round(sum / qPricesCount[i]) : 0,
+  )
 
-  return { totalListings: filtered.length, averagePrice, quarterlyReservations: qReservations, quarterlyPrices: qPricesAvg }
+  return {
+    totalListings: filtered.length,
+    averagePrice,
+    quarterlyReservations: qReservations,
+    quarterlyPrices: qPricesAvg,
+  }
+}
+
+export async function getListingsForHeatmap(city: string): Promise<types.Listing[]> {
+  const session = useSessionStorage()
+
+  try {
+    const response = await fetch(`http://localhost:3000/data`)
+    const data = await response.json()
+
+    const cityData = data.find((item: any) => item.id === city)
+
+    if (!cityData || !cityData.reservations) {
+      console.log(`No data found for city: ${city}`)
+      return []
+    }
+
+    let listings = cityData.reservations
+
+    if (session.selected_neighbourhood && session.selected_neighbourhood !== 'Todas') {
+      listings = listings.filter((l: any) => {
+        const matchNeighbourhood =
+          l.neighbourhood === session.selected_neighbourhood ||
+          l.neighbourhood_cleansed === session.selected_neighbourhood ||
+          l.neighbourhood_group === session.selected_neighbourhood
+        return matchNeighbourhood
+      })
+      console.log(
+        `📍 Filtered by neighbourhood "${session.selected_neighbourhood}": ${listings.length} listings`,
+      )
+    }
+
+    if (session.selected_year && session.selected_year !== 'Todas') {
+      listings = listings.filter((l: any) => {
+        if (!l.last_review) return false
+        const year = new Date(l.last_review).getFullYear()
+        return year === Number(session.selected_year)
+      })
+      console.log(`📅 Filtered by year "${session.selected_year}": ${listings.length} listings`)
+    }
+
+    console.log(`✅ Final filtered listings for ${city}: ${listings.length}`)
+    return listings
+  } catch (error) {
+    console.error('Error fetching listings for heatmap:', error)
+    return []
+  }
 }

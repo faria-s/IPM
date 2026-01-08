@@ -1,6 +1,5 @@
 <template>
-  <div class="relative bg-white rounded-2xl shadow-lg p-8 w-full h-full">
-    <!-- Header -->
+  <div class="relative bg-white rounded-2xl shadow-lg p-8 w-full">
     <div class="flex items-center relative justify-between mb-6">
       <h2 class="text-xl font-semibold text-light-gray">Licenciamentos</h2>
 
@@ -9,17 +8,13 @@
       </button>
     </div>
 
-    <!-- Loading -->
     <div v-if="loading" class="text-center text-light-gray py-10">A carregar...</div>
 
-    <!-- Content -->
     <div v-else class="flex flex-col md:flex-row items-center gap-10">
-      <!-- Chart -->
       <div class="w-64 h-64">
         <Doughnut :data="chartData" :options="chartOptions" />
       </div>
 
-      <!-- Legend -->
       <div class="flex-1 space-y-3">
         <div v-for="item in legendItems" :key="item.label" class="flex items-center gap-3">
           <div
@@ -40,7 +35,6 @@
       </div>
     </div>
 
-    <!-- Info Overlay -->
     <div
       v-if="show"
       class="absolute inset-0 bg-white bg-opacity-90 flex items-center justify-center rounded-xl z-10 p-8"

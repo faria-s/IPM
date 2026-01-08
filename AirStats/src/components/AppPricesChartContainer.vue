@@ -7,7 +7,7 @@
       </button>
     </div>
 
-    <div v-if="loading" class="text-center py-8 text-gray-500">Carregando...</div>
+    <div v-if="loading" class="text-center py-8 text-gray-500">A carregar...</div>
 
     <div v-else-if="error" class="text-center py-8 text-red-500">
       {{ error }}
