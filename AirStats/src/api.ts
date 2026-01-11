@@ -6,7 +6,6 @@ const API = axios.create({
   baseURL: 'http://localhost:3000',
 })
 
-// Add response interceptor for debugging
 API.interceptors.request.use(
   (config) => {
     console.log('📡 Request:', config.method?.toUpperCase(), config.url)
@@ -30,7 +29,6 @@ API.interceptors.response.use(
 )
 
 export async function list_AllListings() {
-  // GET /data returns array of city objects with reservations
   const response = await API.get('/data')
   const cityData = response.data
 
@@ -53,14 +51,12 @@ export async function list_AllListings() {
 }
 
 export async function list_ListingsByCity(city: string) {
-  // GET /data?id=CityName to get specific city
   const response = await API.get('/data', {
     params: { id: city },
   })
 
   console.log('🔍 Looking for city:', city)
 
-  // Response is an array with one city object
   const cityData = response.data[0]
 
   if (!cityData || !cityData.reservations) {
@@ -78,7 +74,6 @@ export async function list_ListingsByCity(city: string) {
 }
 
 export async function get_Listing(city: string, id: number) {
-  // Get all listings for the city and find by id
   const listings = await list_ListingsByCity(city)
   const listing = listings.find((l) => l.id === id)
 
@@ -99,7 +94,6 @@ export async function list_Cities() {
   return cities
 }
 
-// Search functions
 export async function search_ListingsByPrice(maxPrice: number, city?: string) {
   const allListings = city ? await list_ListingsByCity(city) : await list_AllListings()
   return allListings.filter((listing) => listing.price !== null && listing.price <= maxPrice)
@@ -183,13 +177,10 @@ export async function getReservationsByPropertyType(): Promise<
     year: session.selected_year,
   })
 
-  // Load listings based on city selection
   const listings = city ? await list_ListingsByCity(city) : await list_AllListings()
 
-  // Use the shared filter function so behaviour matches the dashboard
   const filtered = applyFilters(listings)
 
-  // If nothing after filtering, return zeros for each known type
   const propertyTypes: Record<
     string,
     { name: string; listingsCount: number; pricesSum: number; pricesCount: number }
@@ -200,34 +191,29 @@ export async function getReservationsByPropertyType(): Promise<
     'Shared room': { name: 'Quarto Partilhado', listingsCount: 0, pricesSum: 0, pricesCount: 0 },
   }
 
-  // Aggregate
   filtered.forEach((listing) => {
     const type = listing.room_type
     const bucket = propertyTypes[type]
     if (!bucket) return
 
-    // Count the listing object as 1 reservation (per your UI)
     bucket.listingsCount += 1
 
-    // Accumulate nightly price for average; treat null as 0 but still count it
     const price = listing.price ?? 0
     bucket.pricesSum += price
     bucket.pricesCount += 1
   })
 
-  // Compute totals for percentages
   const totalListings = Object.values(propertyTypes).reduce((s, b) => s + b.listingsCount, 0) || 1
 
-  // Build result array in the same order your front-end expects (optional)
   const result = Object.keys(propertyTypes).map((key) => {
     const b = propertyTypes[key]
     const avg = b.pricesCount > 0 ? Math.round(b.pricesSum / b.pricesCount) : 0
 
     return {
-      property_type: key, // e.g. "Entire home/apt" — frontend maps to Portuguese via TYPE_MAP
+      property_type: key,
       reservations: b.listingsCount,
       average_price: avg,
-      percentage: Math.round((b.listingsCount / totalListings) * 1000) / 10, // 1 decimal, e.g. 12.3
+      percentage: Math.round((b.listingsCount / totalListings) * 1000) / 10,
     }
   })
 
@@ -272,7 +258,6 @@ export async function getReservationsByPropertyTypeAndPriceRange(
     }
   })
 
-  // Return clean result structure
   return Object.keys(propertyTypes).map((type) => ({
     propertyType: propertyTypes[type].name,
     reservations: propertyTypes[type].reservations,
@@ -289,19 +274,14 @@ export async function getMonthlyReservationsByPropertyType(propertyType: string)
   const session = useSessionStorage()
   const city = session.selected_city
 
-  // 1. Load listings normally (city or all)
   const listings = city ? await list_ListingsByCity(city) : await list_AllListings()
 
-  // 2. Apply global filters (city, neighbourhood, year)
   const filteredListings = applyFilters(listings)
 
-  // 3. Filter by property type
   const listingsOfType = filteredListings.filter((l: any) => l.room_type === propertyType)
 
-  // 4. Monthly counters (0-11)
   const monthlyTotals = Array(12).fill(0)
 
-  // 5. Count 1 reservation per listing in the month of last_review
   listingsOfType.forEach((listing) => {
     if (!listing.last_review) return
     const date = new Date(listing.last_review)
@@ -313,9 +293,6 @@ export async function getMonthlyReservationsByPropertyType(propertyType: string)
   return monthlyTotals
 }
 
-/**
- * 1. Calcular Centro da Cidade (Média das coordenadas)
- */
 export async function getCityCenterCoordinates(city: string): Promise<[number, number]> {
   try {
     const listings = await list_ListingsByCity(city)
@@ -340,9 +317,6 @@ export async function getCityCenterCoordinates(city: string): Promise<[number, n
   }
 }
 
-/**
- * 2. Dados para pintar o Mapa (Agregação por Zona)
- */
 export async function getIrregularitiesByNeighbourhood() {
   const session = useSessionStorage()
   const city = session.selected_city
@@ -360,16 +334,12 @@ export async function getIrregularitiesByNeighbourhood() {
   return counts
 }
 
-/**
- * 3. Estatísticas de Anomalias (Cards Cinzentos)
- */
 export async function getIrregularityStats() {
   const session = useSessionStorage()
   const city = session.selected_city
   const listings = city ? await list_ListingsByCity(city) : await list_AllListings()
   const filtered = applyFilters(listings)
 
-  // Lógica de exemplo para anomalias
   const noLicenseCount = filtered.filter((l: any) => !l.license || l.license === '').length
   const multiHostCount = filtered.filter((l: any) => l.calculated_host_listings_count > 1).length
   const priceAnomaliesCount = filtered.filter((l: any) => (l.price || 0) > 500).length
@@ -386,9 +356,6 @@ export async function getIrregularityStats() {
   }
 }
 
-/**
- * 4. Estatísticas de Licenças
- */
 export async function getLicenseStats() {
   const session = useSessionStorage()
   const city = session.selected_city
@@ -404,9 +371,6 @@ export async function getLicenseStats() {
   return { withLicense, withoutLicense: noLicense, exempt, total: filtered.length }
 }
 
-/**
- * 5. Top Listings (Tabela AL)
- */
 export async function getTopListingsData() {
   const session = useSessionStorage()
   const city = session.selected_city
@@ -431,7 +395,6 @@ export async function getCityComparisonStats(
 ) {
   const listings = await list_ListingsByCity(cityName)
 
-  // Mapa para converter os nomes da sidebar para os tipos da BD
   const typeMap: Record<string, string> = {
     'Alojamento Local': 'Entire home/apt',
     Hotel: 'Hotel room',
@@ -440,14 +403,11 @@ export async function getCityComparisonStats(
   }
   const dbPropertyType = typeMap[propertyFilter]
 
-  // 2. Filtrar por ANO e PROPRIEDADE
   const filtered = listings.filter((l: any) => {
-    // Filtro de Ano
     if (yearFilter && yearFilter !== 'Todas' && l.last_review) {
       if (!l.last_review.startsWith(yearFilter)) return false
     }
 
-    // Filtro de Propriedade (Novo)
     if (propertyFilter && propertyFilter !== 'Todas' && dbPropertyType) {
       if (l.room_type !== dbPropertyType) return false
     }
@@ -464,11 +424,9 @@ export async function getCityComparisonStats(
     }
   }
 
-  // 3. Totais Simples
   const totalPrice = filtered.reduce((sum: number, l: any) => sum + (l.price || 0), 0)
   const averagePrice = Math.round(totalPrice / filtered.length)
 
-  // 4. Calcular Trimestres
   const qReservations = [0, 0, 0, 0]
   const qPricesSum = [0, 0, 0, 0]
   const qPricesCount = [0, 0, 0, 0]

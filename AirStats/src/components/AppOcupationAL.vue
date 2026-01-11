@@ -32,7 +32,7 @@
               </div>
             </td>
             <td class="py-3 text-right font-medium">
-              {{ item.price }}
+              {{ (Number(item.price) * 0.01).toFixed(2) }}
             </td>
             <td class="py-3 text-right">
               <span :class="item.occupancy > 80 ? 'text-green-500 font-bold' : 'text-gray-500'">

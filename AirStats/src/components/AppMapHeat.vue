@@ -41,7 +41,7 @@
         />
         <span class="flex items-center space-x-2">
           <span class="w-3 h-3 rounded-full bg-[#1f78b4]"></span>
-          <span class="text-xs text-gray-700">Casa Inteira ({{ entireHomeCount }})</span>
+          <span class="text-xs text-gray-700">Alojamento Local ({{ entireHomeCount }})</span>
         </span>
       </label>
 
